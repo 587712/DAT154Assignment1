@@ -7,12 +7,11 @@
 #include <random>
 #include <iostream>
 #include <conio.h>
+#include <string>
+#include <commctrl.h>
+#pragma comment(lib, "comctl32.lib")
 
 #define MAX_LOADSTRING 100
-#define ARROW_UP 72
-#define ARROW_DOWN 80
-#define ARROW_LEFT 75
-#define ARROW_RIGHT 77
 
 // Global Variables:
 HINSTANCE hInst;                                // current instance
@@ -42,8 +41,8 @@ public:
 std::vector<Bil> bilerAust;
 std::vector<Bil> bilerSor;
 
-double pn = 10;
-double pw = 10;
+double pn = 0;
+double pw = 0;
 
 unsigned seed = std::time(nullptr);
 std::mt19937 engine(seed);
@@ -54,6 +53,7 @@ ATOM                MyRegisterClass(HINSTANCE hInstance);
 BOOL                InitInstance(HINSTANCE, int);
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
+INT_PTR CALLBACK    InputDialog(HWND, UINT, WPARAM, LPARAM);
 
 void flyttBil(HDC hdc, int state, Bil *bil) {
     HBRUSH dcbrush = (HBRUSH)::GetStockObject(DC_BRUSH);
@@ -148,7 +148,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     UNREFERENCED_PARAMETER(lpCmdLine);
 
     // TODO: Place code here.
-    
+
     // Initialize global strings
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
     LoadStringW(hInstance, IDC_ASSIGNMENT1, szWindowClass, MAX_LOADSTRING);
@@ -229,6 +229,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    ShowWindow(hWnd, nCmdShow);
    UpdateWindow(hWnd);
+
+   DialogBox(hInst, MAKEINTRESOURCE(IDD_DIALOG1), hWnd, InputDialog);
 
    return TRUE;
 }
@@ -338,6 +340,54 @@ INT_PTR CALLBACK About(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
     case WM_COMMAND:
         if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)
         {
+            EndDialog(hDlg, LOWORD(wParam));
+            return (INT_PTR)TRUE;
+        }
+        break;
+    }
+    return (INT_PTR)FALSE;
+}
+
+INT_PTR CALLBACK InputDialog(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    UNREFERENCED_PARAMETER(lParam);
+    TCHAR inputBuffer[256];
+    switch (message)
+    {
+    case WM_INITDIALOG:
+    {
+        HWND hSlider1 = GetDlgItem(hDlg, IDC_SLIDER1);
+        HWND hSlider2 = GetDlgItem(hDlg, IDC_SLIDER2);
+
+        SendMessage(hSlider1, TBM_SETRANGE, TRUE, MAKELPARAM(0, 100));
+        SendMessage(hSlider2, TBM_SETRANGE, TRUE, MAKELPARAM(0, 100));
+
+        SendMessage(hSlider1, TBM_SETPOS, TRUE, 50);
+        SendMessage(hSlider2, TBM_SETPOS, TRUE, 50);
+
+        return (INT_PTR)TRUE;
+        break;
+    }
+    case WM_COMMAND:
+        if (LOWORD(wParam) == IDOK)
+        {
+            HWND hSlider1 = GetDlgItem(hDlg, IDC_SLIDER1);
+            HWND hSlider2 = GetDlgItem(hDlg, IDC_SLIDER2);
+
+            int value1 = (int)SendMessage(hSlider1, TBM_GETPOS, 0, 0);
+            int value2 = (int)SendMessage(hSlider2, TBM_GETPOS, 0, 0);
+
+            wchar_t buffer[100];
+            swprintf_s(buffer, L"Slider1: %d\nSlider2: %d", value1, value2);
+            MessageBox(hDlg, buffer, L"Values", MB_OK);
+
+            pw = value1;
+            pn = value2;
+
+            EndDialog(hDlg, LOWORD(wParam));
+            return (INT_PTR)TRUE;
+        }
+        else if (LOWORD(wParam) == IDCANCEL) {
             EndDialog(hDlg, LOWORD(wParam));
             return (INT_PTR)TRUE;
         }
