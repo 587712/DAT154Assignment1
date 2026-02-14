@@ -23,18 +23,13 @@ public:
     int height = 50;
     int width = 100;
     POINT p;
-    int num;
     BOOL aust;
-    Bil(int n, BOOL a) {
-        num = n;
+    Bil(BOOL a) {
         aust = a;
         if (aust) {
-            p = { - num * 150, 250 };
+            p = { -150, 250 };
         }
-        else p = { 550, - num * 150 };
-    }
-    BOOL operator==(const Bil& otherBil) const {
-        return num == otherBil.num;
+        else p = { 550, -150 };
     }
 };
 
@@ -55,7 +50,7 @@ LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK    InputDialog(HWND, UINT, WPARAM, LPARAM);
 
-void flyttBil(HDC hdc, int state, Bil *bil) {
+int flyttBil(HDC hdc, int state, Bil *bil) {
     HBRUSH dcbrush = (HBRUSH)::GetStockObject(DC_BRUSH);
     COLORREF yellow = RGB(255, 255, 0);
     SetDCBrushColor(hdc, yellow);
@@ -80,6 +75,12 @@ void flyttBil(HDC hdc, int state, Bil *bil) {
         else if ((*bil).p.y + (*bil).width < 200 || (*bil).p.y + (*bil).width > 205 || (state >= 200 && state < 300)) (*bil).p.y += 3;
         Rectangle(hdc, (*bil).p.x, (*bil).p.y, (*bil).p.x + (*bil).height, (*bil).p.y + (*bil).width);
     }
+    if ((*bil).p.x > 1500 || (*bil).p.y > 1500) {
+        if ((*bil).aust) bilerAust.erase(bilerAust.begin());
+        else bilerSor.erase(bilerSor.begin());
+        return -1;
+    }
+    return 0;
 }
 
 void trafikklys(HDC hdc, int state) {
@@ -257,8 +258,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         state++;
         state = state % 400;
         if (state % 10 == 0) {
-            if (dist(engine) <= pn) bilerSor.emplace_back(1, FALSE);
-            if (dist(engine) <= pw) bilerAust.emplace_back(1, TRUE);
+            if (dist(engine) <= pn) bilerSor.emplace_back(FALSE);
+            if (dist(engine) <= pw) bilerAust.emplace_back(TRUE);
         }
         InvalidateRect(hWnd, 0, TRUE);
         break;
@@ -310,10 +311,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             // TODO: Add any drawing code that uses hdc here...
             trafikklys(hdc, state);
             for (int i = 0; i < bilerAust.size(); i++) {
-                flyttBil(hdc, state, &bilerAust.at(i));
+                i += flyttBil(hdc, state, &bilerAust.at(i));
             }
             for (int i = 0; i < bilerSor.size(); i++) {
-                flyttBil(hdc, state, &bilerSor.at(i));
+                i += flyttBil(hdc, state, &bilerSor.at(i));
             }
 
             EndPaint(hWnd, &ps);
